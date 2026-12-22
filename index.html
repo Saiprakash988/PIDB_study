@@ -87,7 +87,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <script>
 {
-const ENDPOINT='https://script.google.com/macros/s/AKfycbyVauTuomBJFo2mIQNo8hDOYZCM41KGsD4wrQXS8ZhUGDGKiz3mc_FeL_ZY_vdZsYHaVQ/exec';
+const ENDPOINT='https://script.google.com/macros/s/AKfycbyl-wBKTyMbPePz529GD--d9wyf0-TWGAR2Z-0hnCUmj0Xp8uiQC2bQShzacoTkkomVjA/exec';
 const STUDY_KEY='signage-2026';
 const Z={N:'#C8102E',E:'#C05000',S:'#1E7A34',W:'#2E63D6',C:'#8E2C8E'};
 const ZW={N:'North',E:'East',S:'South',W:'West',C:'Central'};
@@ -164,8 +164,14 @@ const rowOf=(blk,no)=>blk.station.rows.find(r=>r.no===no);
 function queue(){try{return JSON.parse(localStorage.getItem('signage_queue')||'[]')}catch(e){return []}}
 function setQueue(q){try{localStorage.setItem('signage_queue',JSON.stringify(q))}catch(e){}}
 async function post1(item){await fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:STUDY_KEY,...item})})}
-async function flush(){if(!CONNECTED)return;let q=queue();while(q.length){try{await post1(q[0]);q.shift();setQueue(q)}catch(e){setStatus('Offline: answers kept on this device and sent later');return}}setStatus('Answers sent')}
-function send(kind,rows){const q=queue();q.push({kind,rows});setQueue(q);return flush()}
+let flushing=null;
+function flush(){if(!CONNECTED)return Promise.resolve();if(flushing)return flushing.then(()=>queue().length?flush():undefined);
+ flushing=(async()=>{for(;;){const q=queue();if(!q.length){setStatus('Answers sent');break}const item=q[0];
+  try{await post1(item)}catch(e){setStatus('Offline: answers kept on this device and sent later');break}
+  setQueue(queue().filter(x=>x.id!==item.id))}})().finally(()=>{flushing=null});
+ return flushing}
+let seq=0;
+function send(kind,rows){const q=queue();q.push({id:(S?S.pid:'x')+'-'+kind+'-'+Date.now()+'-'+(seq++),kind,rows});setQueue(q);return flush()}
 function save(){const fresh=S.rows.slice(S.sent||0);S.sent=S.rows.length;if(fresh.length)send('answers',fresh)}
 function home(){
  const di=deviceInfo(),small=Math.min(innerWidth,innerHeight)<600;
@@ -342,6 +348,8 @@ function post(){
   S.post={easier:map[pe],conf_I1:+$(S.designs[0]==='I1'?'#ca':'#cb').value,conf_I5:+$(S.designs[0]==='I5'?'#ca':'#cb').value,comment:$('#cm').value.trim()};
   S.finished=true;S.finishedAt=new Date().toString();S.screen='done';
   const tot=dz=>{const rs=S.rows.filter(r=>r.design===dz);return {['time_s_'+dz]:+(rs.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2),['wrong_'+dz]:rs.filter(r=>!r.correct).length,['rechecks_'+dz]:rs.reduce((a,r)=>a+r.rechecks,0),['changes_'+dz]:rs.reduce((a,r)=>a+r.changes,0),['tlx_raw_'+dz]:S.tlx?.[dz]?.raw}};
+  const per=['I1','I5'].map(dz=>{const rs=S.rows.filter(r=>r.design===dz),tx=S.tlx?.[dz]||{};return {pid:S.pid,design:dz,design_name:dz==='I1'?'Ideation 1 (Position)':'Ideation 5 (Final)',part:S.designs.indexOf(dz)+1,order:S.order,device:S.device,tickets:new Set(rs.map(r=>r.ticket)).size,time_s:+(rs.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2),wrong:rs.filter(r=>!r.correct).length,changes:rs.reduce((a,r)=>a+r.changes,0),rechecks:rs.reduce((a,r)=>a+r.rechecks,0),...Object.fromEntries(TASKS.flatMap(t=>{const x=rs.filter(r=>r.task===t);return [[t+'_s',+(x.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2)],[t+'_correct',x.filter(r=>r.correct).length+'/'+x.length]]})),tlx_mental:tx.mental,tlx_temporal:tx.temporal,tlx_performance:tx.performance,tlx_effort:tx.effort,tlx_frustration:tx.frustration,tlx_raw:tx.raw,confidence:S.post['conf_'+dz],chosen_easier:S.post.easier===dz?'yes':'no'}});
+  send('design',per);
   await send('participant',[{pid:S.pid,order:S.order,started:S.startedAt,finished:S.finishedAt,...S.env,...S.demo,easier:S.post.easier,conf_I1:S.post.conf_I1,conf_I5:S.post.conf_I5,comment:S.post.comment,...tot('I1'),...tot('I5')}]);done()};
 }
 function done(){
