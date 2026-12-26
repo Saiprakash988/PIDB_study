@@ -77,6 +77,9 @@ select,input[type=text],textarea{font:inherit;font-size:16px;min-height:46px;pad
 .ticket .tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:center}
 .ticket .k{font-weight:700;font-size:14px}.ticket .v{font-size:16px}
 .ticket .big{font-size:20px;font-weight:700}
+.guide{background:#FFF6D6;border-left:6px solid #F2B01E;border-radius:8px;padding:10px 14px;line-height:1.45}
+.tag{display:inline-block;background:#F2B01E;color:#14171C;font-weight:800;font-size:12px;letter-spacing:.6px;padding:3px 8px;border-radius:5px}
+.fb{max-width:520px}
 .overlay{position:fixed;inset:0;background:rgba(10,12,16,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}
 .sure{display:flex;gap:10px;flex-wrap:wrap}
 .sure button{width:64px;height:56px;border-radius:12px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:20px}
@@ -87,7 +90,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;p
 
 <script>
 {
-const ENDPOINT='https://script.google.com/macros/s/AKfycbyl-wBKTyMbPePz529GD--d9wyf0-TWGAR2Z-0hnCUmj0Xp8uiQC2bQShzacoTkkomVjA/exec';
+const ENDPOINT='https://script.google.com/macros/s/AKfycbyInQcE718Ge3Jwz9aDZlOgJqcOnsuDXaCswMZ3uYo1dWmg9ud0dQjy4_qR7-3l3v0_rw/exec';
 const STUDY_KEY='signage-2026';
 const Z={N:'#C8102E',E:'#C05000',S:'#1E7A34',W:'#2E63D6',C:'#8E2C8E'};
 const ZW={N:'North',E:'East',S:'South',W:'West',C:'Central'};
@@ -176,7 +179,7 @@ function save(){const fresh=S.rows.slice(S.sent||0);S.sent=S.rows.length;if(fres
 function home(){
  const di=deviceInfo(),small=Math.min(innerWidth,innerHeight)<600;
  app.innerHTML=`<section class="card"><h1>Find your train</h1>
- <p>A short study of railway station display boards. You will follow four sample tickets on two styles of board, from the departure board to your coach, then answer a few questions. It takes about 10 minutes. Please use a laptop, desktop or tablet, somewhere quiet, and don't ask anyone for help.</p>
+ <p>A short study of railway station display boards. You will start with a short practice run that shows you how to answer. Then you will follow four sample tickets on two styles of board, from the departure board to your coach, and answer a few questions. It takes about 12 minutes. Please use a laptop, desktop or tablet, somewhere quiet, and don't ask anyone for help.</p>
  ${small?'<p class="err">Your screen is small. If you can, switch to a laptop or tablet, or turn your phone sideways.</p>':''}
  ${CONNECTED?'':'<p class="err">Setup not finished: this page is not connected to the results sheet yet, so answers will not be collected.</p>'}
  <div class="row"><button class="btn" id="go">Start</button></div></section>`;
@@ -214,7 +217,7 @@ function demo(){
  app.innerHTML=`<section class="card"><h2>About you</h2><div class="grid2">${DQ.map(([k,l,o])=>`<div><label for="d_${k}">${l}</label><select id="d_${k}"><option value="">Choose…</option>${o.map(x=>`<option>${x}</option>`).join('')}</select></div>`).join('')}</div>
  <div class="err" id="e"></div><div class="row"><button class="btn" id="n">Continue</button></div></section>`;
  app.querySelectorAll('select').forEach(s=>s.onchange=()=>$('#e').textContent='');
- $('#n').onclick=()=>{const d={};for(const[k,l,,req]of DQ){const v=$('#d_'+k).value;if(req&&!v){$('#e').textContent='Answer “'+l+'” to continue.';$('#d_'+k).focus();return}d[k]=v||'Not given'}S.demo=d;send('start',[{pid:S.pid,order:S.order,started:S.startedAt,...S.env,...d}]);blockIntro()};
+ $('#n').onclick=()=>{const d={};for(const[k,l,,req]of DQ){const v=$('#d_'+k).value;if(req&&!v){$('#e').textContent='Answer “'+l+'” to continue.';$('#d_'+k).focus();return}d[k]=v||'Not given'}S.demo=d;send('start',[{pid:S.pid,order:S.order,started:S.startedAt,...S.env,...d}]);trialIntro()};
 }
 function blockIntro(){
  S.screen='blockIntro';
@@ -326,31 +329,32 @@ function tlx(){
  S.screen='tlx';snap();
  const n=S.b+1,touched={};
  app.innerHTML=`<section class="card"><h2>How did part ${n} feel? (board style ${n===1?'A':'B'})</h2>
- <p class="muted">Move each slider to show how you felt while using the boards you have just seen. Each scale goes from 0 to 100.</p>
+ <p class="muted">Answer about the boards you have just used in this part. Then move each slider to show how you felt while using the boards you have just seen. Each scale goes from 0 to 100.</p>
+ <div style="display:flex;flex-direction:column;gap:6px"><label>Confidence</label><span class="muted">How confident do you feel that your answers in this part were right?</span><div class="sure" id="cf">${[1,2,3,4,5].map(n=>`<button data-c="${n}" aria-label="${n} of 5">${n}</button>`).join('')}</div><div class="row muted"><span>1 = not at all confident</span><span>·</span><span>5 = completely confident</span></div></div>
  ${TLX.map(([k,t,q,lo,hi])=>`<div style="display:flex;flex-direction:column;gap:6px"><label for="x_${k}">${t}</label><span class="muted">${q}</span><input type="range" id="x_${k}" min="0" max="100" step="5" value="50" style="width:100%;height:44px;accent-color:#14171C"><div class="row muted" style="justify-content:space-between"><span>${lo}</span><span id="v_${k}">Not set</span><span>${hi}</span></div></div>`).join('')}
  <div class="err" id="e"></div><div class="row"><button class="btn" id="n">Continue</button></div></section>`;
+ let conf=null;app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{conf=+b.dataset.c;$('#e').textContent='';app.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('sel',x===b))});
  for(const[k]of TLX){const el=$('#x_'+k);const mark=()=>{touched[k]=1;$('#v_'+k).textContent=el.value;$('#e').textContent=''};el.oninput=mark;el.onchange=mark}
- $('#n').onclick=()=>{const miss=TLX.find(([k])=>!touched[k]);if(miss){$('#e').textContent='Move the “'+miss[1]+'” slider to give your answer.';$('#x_'+miss[0]).focus();return}
+ $('#n').onclick=()=>{if(!conf){$('#e').textContent='Choose how confident you feel, from 1 to 5.';$('#cf').scrollIntoView({block:'center'});return}const miss=TLX.find(([k])=>!touched[k]);if(miss){$('#e').textContent='Move the “'+miss[1]+'” slider to give your answer.';$('#x_'+miss[0]).focus();return}
   const v={};for(const[k]of TLX)v[k]=+$('#x_'+k).value;v.raw=+(TLX.reduce((a,[k])=>a+v[k],0)/TLX.length).toFixed(1);
-  S.tlx=S.tlx||{};const dz=S.blocks[S.b].design;S.tlx[dz]=v;send('tlx',[{pid:S.pid,design:dz,part:S.b+1,order:S.order,device:S.device,...v}]);
+  S.tlx=S.tlx||{};S.conf=S.conf||{};const dz=S.blocks[S.b].design;S.tlx[dz]=v;S.conf[dz]=conf;send('tlx',[{pid:S.pid,design:dz,part:S.b+1,order:S.order,device:S.device,confidence:conf,...v}]);
   S.b++;if(S.b<2){blockIntro();return}post()};
 }
 function post(){
  S.screen='post';snap();
  app.innerHTML=`<section class="card"><h2>Last questions</h2>
  <div><label>Which board style was easier to use?</label><div class="opts" id="pe">${['Style A','Style B','About the same'].map(x=>`<button class="opt" data-p="${x}">${x}</button>`).join('')}</div></div>
- <div class="grid2"><div><label for="ca">How confident did you feel with style A?</label><select id="ca"><option value="">Choose…</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></div><div><label for="cb">How confident did you feel with style B?</label><select id="cb"><option value="">Choose…</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
  <div><label for="cm">Anything that confused you or helped you? (optional)</label><textarea id="cm" rows="3"></textarea></div>
  <div class="err" id="e"></div><div class="row"><button class="btn" id="n">Finish</button></div><p class="muted">Style A was the first part, style B the second.</p></section>`;
  let pe=null;app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pe=b.dataset.p;$('#e').textContent='';app.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('sel',x===b))});
- $('#n').onclick=async()=>{if(!pe||!$('#ca').value||!$('#cb').value){$('#e').textContent='Answer the first three questions to finish.';return}
+ $('#n').onclick=async()=>{if(!pe){$('#e').textContent='Choose which board style was easier to finish.';return}
   const map={'Style A':S.designs[0],'Style B':S.designs[1],'About the same':'Same'};
-  S.post={easier:map[pe],conf_I1:+$(S.designs[0]==='I1'?'#ca':'#cb').value,conf_I5:+$(S.designs[0]==='I5'?'#ca':'#cb').value,comment:$('#cm').value.trim()};
+  S.post={easier:map[pe],conf_I1:S.conf?.I1??'',conf_I5:S.conf?.I5??'',comment:$('#cm').value.trim()};
   S.finished=true;S.finishedAt=new Date().toString();S.screen='done';
   const tot=dz=>{const rs=S.rows.filter(r=>r.design===dz);return {['time_s_'+dz]:+(rs.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2),['wrong_'+dz]:rs.filter(r=>!r.correct).length,['rechecks_'+dz]:rs.reduce((a,r)=>a+r.rechecks,0),['changes_'+dz]:rs.reduce((a,r)=>a+r.changes,0),['tlx_raw_'+dz]:S.tlx?.[dz]?.raw}};
   const per=['I1','I5'].map(dz=>{const rs=S.rows.filter(r=>r.design===dz),tx=S.tlx?.[dz]||{};return {pid:S.pid,design:dz,design_name:dz==='I1'?'Ideation 1 (Position)':'Ideation 5 (Final)',part:S.designs.indexOf(dz)+1,order:S.order,device:S.device,tickets:new Set(rs.map(r=>r.ticket)).size,time_s:+(rs.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2),wrong:rs.filter(r=>!r.correct).length,changes:rs.reduce((a,r)=>a+r.changes,0),rechecks:rs.reduce((a,r)=>a+r.rechecks,0),...Object.fromEntries(TASKS.flatMap(t=>{const x=rs.filter(r=>r.task===t);return [[t+'_s',+(x.reduce((a,r)=>a+r.ms,0)/1000).toFixed(2)],[t+'_correct',x.filter(r=>r.correct).length+'/'+x.length]]})),tlx_mental:tx.mental,tlx_temporal:tx.temporal,tlx_performance:tx.performance,tlx_effort:tx.effort,tlx_frustration:tx.frustration,tlx_raw:tx.raw,confidence:S.post['conf_'+dz],chosen_easier:S.post.easier===dz?'yes':'no'}});
   send('design',per);
-  await send('participant',[{pid:S.pid,order:S.order,started:S.startedAt,finished:S.finishedAt,...S.env,...S.demo,easier:S.post.easier,conf_I1:S.post.conf_I1,conf_I5:S.post.conf_I5,comment:S.post.comment,...tot('I1'),...tot('I5')}]);done()};
+  await send('participant',[{pid:S.pid,order:S.order,started:S.startedAt,finished:S.finishedAt,...S.env,...S.demo,easier:S.post.easier,conf_I1:S.post.conf_I1,conf_I5:S.post.conf_I5,comment:S.post.comment,practice_runs:S.trial?S.trial.runs:0,practice_correct:S.trial?S.trial.lastScore:'',practice_s:S.trial?S.trial.lastSec:'',...tot('I1'),...tot('I5')}]);done()};
 }
 function done(){
  app.innerHTML=`<section class="card"><h1>Thank you</h1><p id="sentmsg">Sending your answers…</p><p class="muted">Participant ${esc(S.pid)}</p><div class="row"><button class="btn ghost" id="h">Back to start</button></div></section>`;
@@ -358,10 +362,88 @@ function done(){
  const chk=async()=>{await flush();const m=$('#sentmsg');if(!m)return;if(queue().length){m.textContent='Your answers are not sent yet: please keep this page open and connected to the internet. We will keep trying.';setTimeout(chk,5000)}else m.textContent='Your answers have been sent. You can close this page now.'};chk();
 }
 
+
+// ---------- practice (trial) run: guided, untimed for the study, nothing sent except a summary at the end ----------
+const GUIDE={
+ mldb:'This is the departure board. Find the row with <b>your train number</b> from the ticket and tap it. Then press <b>Confirm answer</b>.',
+ agd:'Each tile is one platform. Tap the platform where <b>your train</b> is shown.',
+ fob:'You are on the bridge. Each side shows the train on the platform below its staircase. Tap the side that has <b>your train</b>.',
+ pf:'You have walked down to a platform. Compare the train number on this board with your ticket, then choose <b>Yes</b> or <b>No</b>.',
+ coach:'The strip shows the order of coaches. <b>▲ HERE</b> marks where you are standing. Is your coach to the left, to the right, or here?'};
+const WHY={
+ mldb:(r)=>`Your train is ${r.no}, so the right row is the one with ${r.no}.`,
+ agd:(r)=>`${r.no} is shown on platform ${r.pf}.`,
+ fob:(r,tk,c)=>`Platform ${r.pf} is on the ${c==='left'?'left':'right'} side.`,
+ pf:(r,tk,c)=>c==='yes'?`This board shows ${r.no}, your train.`:`This board shows a different train number, so it is not your platform.`,
+ coach:(r,tk,c)=>c==='here'?`Coach ${tk.coach} is right where you are standing.`:`Coach ${tk.coach} is to the ${c} of ▲ HERE.`};
+const LABEL={left:'Left',right:'Right',here:'I’m at my coach',yes:'Yes',no:'No'};
+function trialIntro(){
+ S.screen='trial';snap();
+ S.trial=S.trial||{runs:0};
+ app.innerHTML=`<section class="card"><h2>Practice run</h2>
+ <p>Before the test, try one practice ticket so you know how to answer. Nothing in the practice counts, and you will see hints and the right answers.</p>
+ <ol><li>You will see a ticket. Read it, then press <b>I'm ready</b>.</li>
+ <li>You will see five boards, one after another: departure board, at-a-glance board, bridge, platform, coach position.</li>
+ <li>On each board, tap your answer, then press <b>Confirm answer</b>. You can change your answer before you confirm.</li>
+ <li>If you forget your ticket, press <b>Show ticket</b>.</li>
+ <li>After some answers we ask how sure you are, from 1 to 5.</li></ol>
+ <p class="muted">The practice board is plain. The boards in the test may look different: answer them the same way.</p>
+ <div class="row"><button class="btn" id="n">Start practice</button></div></section>`;
+ $('#n').onclick=()=>{const st=makeStation();const cand=shuffle(st.rows.filter(r=>r.pf));
+  S.trial.blk={design:'I1',station:st,tickets:[{...makeTicket(st,cand[0]),practice:true}]};S.trial.k=0;S.trial.res=[];S.trial.t0=performance.now();S.trial.runs++;trialTicket()};
+}
+function trialTicket(){
+ const blk=S.trial.blk,tk=blk.tickets[0];
+ app.innerHTML=`<section class="task"><div class="qbar"><h2>Practice ticket</h2><span class="tag">PRACTICE</span></div>
+ <div class="guide"><b>Step 1.</b> Read your ticket: the train number, and your coach. When you press <b>I'm ready</b>, the ticket is hidden, as it will be in the test.</div>
+ ${ticketHTML(blk,tk)}<div class="row"><button class="btn" id="n">I'm ready</button></div></section>`;
+ $('#n').onclick=()=>trialTask();
+}
+function trialTask(){
+ const blk=S.trial.blk,tk=blk.tickets[0],tname=TASKS[S.trial.k],v=R[tname](blk,tk);
+ let ans=null,opened=false;
+ app.innerHTML=`<section class="task"><div class="qbar"><h2>${v.q}</h2><button class="btn ghost" id="tk">Show ticket</button></div>
+ <p class="muted" style="margin:0"><span class="tag">PRACTICE</span> ${TNAME[tname]} · question ${S.trial.k+1} of 5</p>
+ <div class="guide">${GUIDE[tname]}${S.trial.k===0?'<br><span class="muted">Tip: press <b>Show ticket</b> at the top to see your ticket again. Try it now.</span>':''}</div>
+ ${v.html}
+ ${v.opts?`<div class="opts">${v.opts.map(([a,l])=>`<button class="opt" data-a="${a}">${l}</button>`).join('')}</div>`:''}
+ <div class="row"><button class="btn" id="ok" disabled>Confirm answer</button><span class="muted" id="hint">Tap your answer, then confirm.</span></div></section>`;
+ app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ans=b.dataset.a;app.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('sel',x.dataset.a===ans));$('#ok').disabled=false;$('#hint').textContent='Now press Confirm answer.'});
+ $('#tk').onclick=()=>{opened=true;const o=document.createElement('div');o.className='overlay';o.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px;align-items:flex-start">${ticketHTML(blk,tk)}<button class="btn" id="cl" style="background:#fff;color:#14171C">Close ticket</button></div>`;document.body.appendChild(o);o.querySelector('#cl').focus();o.querySelector('#cl').onclick=()=>o.remove()};
+ $('#ok').onclick=()=>{if(ans===null)return;const c=correctOf(blk,tk,tname),ok=ans===c;S.trial.res.push(ok);
+  const r=rowOf(blk,tk.no),show=x=>LABEL[x]||(tname==='agd'?'platform '+x:'train '+x);
+  const o=document.createElement('div');o.className='overlay';
+  o.innerHTML=`<div class="card fb" role="dialog" aria-live="polite"><h2 style="color:${ok?'#1E7A34':'#B3261E'}">${ok?'✓ Correct':'Not quite'}</h2>
+  ${ok?'':`<p>You chose <b>${esc(show(ans))}</b>. The right answer is <b>${esc(show(c))}</b>.</p>`}<p>${WHY[tname](r,tk,c)}</p>
+  ${ASK_SURE[tname]?'<p class="muted">In the test, the next screen asks how sure you were. Here is what it looks like.</p>':''}
+  <div class="row"><button class="btn" id="nx">Next</button></div></div>`;
+  document.body.appendChild(o);o.querySelector('#nx').focus();
+  o.querySelector('#nx').onclick=()=>{o.remove();if(ASK_SURE[tname])trialSure();else trialNext()}};
+}
+function trialSure(){
+ app.innerHTML=`<section class="card"><div class="row"><span class="tag">PRACTICE</span></div><h2>How sure are you about that answer?</h2>
+ <div class="guide">Tap a number: 1 if you were guessing, 5 if you were completely sure. Then press <b>Next</b>.</div>
+ <div class="sure">${[1,2,3,4,5].map(n=>`<button data-s="${n}" aria-label="${n} of 5">${n}</button>`).join('')}</div><div class="row muted"><span>1 = just guessing</span><span>·</span><span>5 = completely sure</span></div><div class="err" id="e"></div><div class="row"><button class="btn" id="n">Next</button></div></section>`;
+ let v=null;app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{v=+b.dataset.s;$('#e').textContent='';app.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('sel',x===b))});
+ $('#n').onclick=()=>{if(!v){$('#e').textContent='Choose a number from 1 to 5.';return}trialNext()};
+}
+function trialNext(){
+ S.trial.k++;
+ if(S.trial.k<TASKS.length){trialTask();return}
+ const n=S.trial.res.filter(Boolean).length;S.trial.lastScore=n+'/'+TASKS.length;S.trial.lastSec=+((performance.now()-S.trial.t0)/1000).toFixed(1);
+ app.innerHTML=`<section class="card"><h2>Practice finished</h2>
+ <p>You got <b>${n} of ${TASKS.length}</b> right.</p>
+ <p>The test works the same way, with three differences:</p>
+ <ul><li>Your time is measured from <b>I'm ready</b>, so answer as quickly and accurately as you can.</li><li>There are no hints and you won't see the right answers.</li><li>There are two parts with two tickets each, and a few questions about how each part felt.</li></ul>
+ <div class="row"><button class="btn" id="n">Start the test</button><button class="btn ghost" id="a">Practise again</button></div></section>`;
+ $('#n').onclick=()=>{S.trial.blk=null;S.b=0;blockIntro()};
+ $('#a').onclick=()=>trialIntro();
+}
+
 function snap(){}
 function resume(d){
  if(d&&d.S&&!d.S.finished){S=d.S;app.innerHTML='';S.rows=S.rows.filter(r=>!(r.block===S.b+1&&r.ticket===S.t));
-  if(S.screen==='tlx')tlx();else if(S.screen==='consent')consent();else if(S.screen==='demo')demo();else if(S.screen==='blockIntro')blockIntro();else if(S.screen==='post')post();else showTicket();return true}
+  if(String(S.screen).startsWith('trial'))trialIntro();else if(S.screen==='tlx')tlx();else if(S.screen==='consent')consent();else if(S.screen==='demo')demo();else if(S.screen==='blockIntro')blockIntro();else if(S.screen==='post')post();else showTicket();return true}
  return false;
 }
 function route(){if(location.hash==='#preview'){preview();return true}return false}
